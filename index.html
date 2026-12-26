@@ -95,6 +95,27 @@ li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-he
 #flash{position:fixed;inset:0;z-index:9;pointer-events:none;background:radial-gradient(circle,#fff,#ffe7a3 45%,#ffcf6600 85%);animation:flash .7s ease-out both}
 @keyframes flash{from{opacity:1}to{opacity:0}}
 
+/* Экран ожидания: подарок, из которого вылетает гифка */
+#cheer{white-space:nowrap;font:400 min(27px,6.2vw)/1.2 'Yeseva One',Georgia,serif;color:#ffe7a3;text-align:center;margin-bottom:10px}
+#hello{text-align:center}
+#gift{margin:4px 0 20px;text-align:center}
+#giftTitle{margin:0;font:900 25px/1.2 Rubik,system-ui,sans-serif;color:#fff;text-shadow:0 0 8px #ffcf66,0 0 22px #ff9d2e,0 0 44px #ff5a2e;animation:neon 1.1s ease-in-out infinite alternate}
+@keyframes neon{from{text-shadow:0 0 5px #ffcf66,0 0 12px #ff9d2e}to{text-shadow:0 0 10px #ffe7a3,0 0 26px #ffb13d,0 0 52px #ff5a2e}}
+#box{display:block;margin:0 auto;padding:22px 20px 4px;background:none;color:#ffe7a3;opacity:1}
+#box svg{display:block;width:170px;margin:0 auto 10px;overflow:visible;filter:drop-shadow(0 0 22px #ffd77aaa);transform-origin:50% 100%;animation:appear .9s cubic-bezier(.3,1.6,.5,1) both,hop 2.6s 1s ease-in-out infinite}
+@keyframes appear{from{transform:scale(0) rotate(-40deg)}to{transform:none}}
+@keyframes hop{0%,55%,100%{transform:none}62%{transform:scale(1.08,.9)}72%{transform:translateY(-20px) rotate(-5deg)}80%{transform:translateY(-20px) rotate(5deg)}90%{transform:scale(1.06,.93)}}
+#lid{transform-box:fill-box;transform-origin:50% 100%}
+#box.open svg{animation:rattle .09s linear infinite alternate}
+@keyframes rattle{from{transform:rotate(-4deg) scale(1.04)}to{transform:rotate(4deg) scale(1.1)}}
+#box.off svg{animation:gone .35s .15s ease-in both}
+#box.off #lid{animation:lid .5s ease-out both}
+@keyframes lid{to{transform:translate(70px,-260px) rotate(150deg);opacity:0}}
+@keyframes gone{to{transform:scale(.2);opacity:0}}
+#gif{display:block;width:100%;max-width:320px;aspect-ratio:1;margin:18px auto 0;border:3px solid #f6d27a;border-radius:22px;box-shadow:0 0 34px #ffd77acc;animation:jump .9s cubic-bezier(.25,1.5,.5,1) both}
+@keyframes jump{from{transform:translateY(120px) scale(.05) rotate(-25deg)}to{transform:none}}
+#many{margin-bottom:4px;font-weight:500}
+
 /* Имя на фоне второй картинки */
 .glam{padding-top:calc(var(--s)*.8)}
 .glam main{min-height:240px;padding-inline:14px}
@@ -132,7 +153,17 @@ li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-he
     <button class="big">Войти</button>
   </form>
   <section id="wait" hidden>
+    <p id="cheer">Круто, что ты участвуешь!</p>
     <p id="hello"></p>
+    <div id="gift">
+      <p id="giftTitle">Маленький подарок для&nbsp;тебя</p>
+      <button id="box" type="button"><svg viewBox="0 0 200 190" aria-hidden="true">
+        <path d="M22 82h156v88q0 12-12 12H34q-12 0-12-12z" fill="#e3253a"/><path d="M22 82h156v16H22z" fill="#8d0c1c"/><path d="M84 82h32v100H84z" fill="#f6d27a"/>
+        <g id="lid"><path d="M98 44C70-8 22 4 34 30c8 18 40 18 64 14zM102 44c28-52 76-40 64-14-8 18-40 18-64 14z" fill="#f6d27a" stroke="#c78a2a" stroke-width="4"/><rect x="10" y="46" width="180" height="40" rx="9" fill="#ff3f54"/><path d="M82 46h36v40H82z" fill="#ffe7a3"/><circle cx="100" cy="44" r="13" fill="#ffe7a3" stroke="#c78a2a" stroke-width="4"/></g>
+      </svg>Нажми, чтобы открыть</button>
+      <img id="gif" alt="Hello 2027" hidden>
+    </div>
+    <p id="many"></p>
     <form id="twinForm" hidden>
       <label>В игре есть ваш тёзка. Добавьте фамилию или примету, чтобы вас не перепутали<input id="myNote" maxlength="30" autocomplete="off" required></label>
       <button class="big">Сохранить</button>
@@ -325,6 +356,28 @@ const perform = async () => {
   if (id === part) { $('snow').style.zIndex = ''; $('flash').hidden = true; }
 };
 
+// ----- Маленький подарок, пока ждём остальных -----
+const wrapGift = () => { $('box').className = ''; $('box').hidden = false; $('gif').hidden = true; $('gif').removeAttribute('src'); };
+$('box').onclick = async () => {
+  if ($('box').className) return;
+  const id = ++part;
+  openSound(); whistle();
+  $('box').className = 'open';
+  await wait(1000); if (id !== part) return;
+  const r = $('box').getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, far = Math.max(innerWidth, innerHeight);
+  $('box').className = 'off'; $('snow').style.zIndex = 8;
+  tada(); burst(x, y, 240, far); burst(x, y, 120, far * .5);
+  await wait(420); if (id !== part) return;
+  $('box').hidden = true; $('gif').src = 'gift.gif'; $('gif').hidden = false;
+  $('gif').scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+  for (let i = 0; i < 6; i++) {
+    await wait(380); if (id !== part) return;
+    burst(innerWidth * (.1 + Math.random() * .8), innerHeight * (.08 + Math.random() * .5), 90, 420); if (i % 2 === 0) pop();
+  }
+  await wait(1800);
+  if (id === part) $('snow').style.zIndex = '';
+};
+
 // ----- Связь с сервером -----
 const API = 'https://script.google.com/macros/s/AKfycbw7QE2LtprweGcD_LhLPhd9TkCJGtOFaaQ1CX_JgMmNJ7liMiBblXm-jE0Bg7Jv0xIa/exec';
 const call = async (fn, ...args) => {
@@ -354,7 +407,7 @@ const twice = (button, key, text, run) => {
 
 const leave = text => {
   stop();
-  me = null; last = ''; store(null);
+  me = null; last = ''; store(null); wrapGift();
   $('join').hidden = false;
   $('wait').hidden = $('result').hidden = $('exit').hidden = $('twinAsk').hidden = true;
   $('target').textContent = '';
@@ -367,7 +420,7 @@ const render = v => {
   const key = JSON.stringify(v);
   if (key === last) return;
   last = key; sure = '';
-  stop();
+  if (v.drawn || document.body.className) stop(); // иначе новый участник прервал бы чужой подарок
   $('join').hidden = true;
   $('exit').hidden = false;
   $('wait').hidden = v.drawn;
@@ -381,10 +434,11 @@ const render = v => {
     return;
   }
   $('target').textContent = '';
-  $('hello').textContent = (back ? 'С возвращением, ' + v.me + '! ' : v.me + ', вы записаны! ')
-    + (v.boss ? 'Вы организатор: когда запишутся все, нажмите кнопку внизу.' : 'Ждём остальных, потом организатор запустит жеребьёвку.')
-    + ' Записались: ' + many + '.'
-    + (back ? ' Если это не вы, войдите под своим именем с другим кодовым словом.' : '');
+  $('hello').textContent = (back ? 'С возвращением, ' : '') + v.me + (back ? '! ' : ', ты в списке! ')
+    + (v.boss ? 'Ты организатор: как только все зарегистрируются, нажми кнопку внизу. С наступающим!' : 'Как только все участники зарегистрируются, я дам тебе знать, и ты получишь своё имя! С наступающим!')
+    + (back ? ' Если это не ты, войди под своим именем с другим кодовым словом.' : '');
+  $('many').textContent = 'Уже в игре: ' + many;
+  new Image().src = 'gift.gif';
   $('twinForm').hidden = !v.twin;
   $('list').replaceChildren(...v.list.map(p => {
     const li = document.createElement('li'), s = document.createElement('span');
@@ -444,7 +498,7 @@ try {
   if (saved) {
     me = saved;
     $('join').hidden = true; $('wait').hidden = $('exit').hidden = false;
-    $('hello').textContent = saved.name + ', секунду, открываем вашу страницу…';
+    $('hello').textContent = saved.name + ', секунду, открываем твою страницу…';
     refresh();
   }
 } catch (e) {}
